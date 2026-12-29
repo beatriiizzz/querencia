@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Querencia</title>
+<meta name="claude:search" content="Querencia, lugares que merecen quedarse: mapa interactivo de bares y restaurantes de barrio en Madrid, con sus 21 distritos y 131 barrios. Se arrastra y se amplía como un mapa web; cada local es un asterisco que abre su reseña, la historia de quienes lo llevan y el ticket con su fecha. Estética brutalista en negro, blanco y lima ácido. Guía de bares de barrio, mapa gastronómico de proximidad.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sometype+Mono:wght@400;600&display=swap">
+<style>
+@font-face{font-family:Host;src:url(host.woff2) format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:Host;src:url(host-i.woff2) format("woff2");font-weight:300 800;font-style:italic;font-display:swap}
+@font-face{font-family:News;src:url(news.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--s:News,"Times New Roman",serif;--k:#0a0a0a;--w:#fff;--l:#c6ff00;--g:#6a6a6a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--w);color:var(--k);color-scheme:light;font:16px/1.4 Host,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:3px solid var(--k);outline-offset:2px;box-shadow:0 0 0 2px var(--l)}
+i{font-style:italic;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{position:relative;height:100%;display:grid;grid-template-columns:340px minmax(0,1fr)}
+#panel{display:flex;flex-direction:column;border-right:2px solid var(--k);background:var(--w);z-index:4;overflow-y:auto;overscroll-behavior:contain}
+#panel header{padding:22px 22px 18px}
+#panel header p{margin:10px 0 0;font-size:20px;line-height:1.15;letter-spacing:-.015em}
+h1{margin:0;font-size:62px;line-height:.9;margin-left:-3px;font-weight:500;letter-spacing:-.035em}
+#q{width:100%;height:46px;border:0;border-block:2px solid var(--k);padding:0 22px;background:var(--w);outline-offset:-3px;flex:none}
+#q::placeholder{color:var(--g);opacity:1}
+.loc{display:block;width:100%;padding:16px 22px 18px;border-bottom:2px solid var(--k)}
+.loc b{display:block;font-size:30px;line-height:1.02;font-weight:500;letter-spacing:-.025em}
+.loc span{font-size:15px}
+.loc:hover,.loc[aria-current=true]{background:var(--l)}
+details{border-bottom:1px solid var(--k)}
+summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 22px;cursor:pointer;list-style:none;font-size:18px;letter-spacing:-.01em;outline-offset:-3px}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:var(--k);color:var(--w)}
+summary em{font-style:normal;background:var(--l);color:var(--k);padding:0 7px;font-weight:600;font-size:15px}
+.bar{display:flex;justify-content:space-between;width:100%;min-height:36px;align-items:center;padding:3px 22px 3px 38px;font-size:16px;outline-offset:-3px}
+.bar:hover{background:#e6e6e6}.bar.on{background:var(--l)}
+.loc[hidden]{display:none}
+.sub{display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:4px 22px 4px 38px;font-weight:600;font-size:17px;outline-offset:-3px}
+.sub::before{content:"";width:12px;height:12px;flex:none;border-radius:50%;background:var(--l);box-shadow:0 0 0 2px var(--k)}
+.sub:hover{background:var(--l)}
+#nada{padding:16px 22px;margin:0}
+#panel footer{padding:18px 22px;font-size:13px;color:#444;margin-top:auto}
+#panel footer a{color:inherit}
+#cerrarp{display:none}
+</style>
+<div id="app">
+<aside id="panel" aria-label="Índice">
+<header><h1>Querencia</h1><p>Lugares que merecen <i>quedarse</i></p></header>
+<input id="q" type="search" placeholder="Buscar bar, barrio o distrito" aria-label="Buscar bar, barrio o distrito" autocomplete="off">
+<button id="cerrarp">Ver mapa</button>
+<div id="locales"></div><div id="distritos"></div><p id="nada" hidden>Nada con ese nombre.</p>
+<footer>Límites: Ayuntamiento de Madrid. Calles: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</footer>
+</aside>
+<style>
+#mapa{position:relative;overflow:hidden;background:var(--w)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+canvas.mov{cursor:grabbing}
+#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;width:36px;height:36px;display:grid;place-items:center;pointer-events:auto;outline-offset:-2px;border-radius:50%}
+.pin svg{width:30px;height:30px;padding:4px;background:var(--l);border-radius:50%;box-shadow:0 0 0 2px var(--k);transition:transform .35s cubic-bezier(.2,.9,.2,1)}
+.pin b{min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--l);box-shadow:0 0 0 2px var(--k);font-size:13px;line-height:18px;text-align:center;transition:transform .2s}
+.pin:hover b{transform:scale(1.25)}
+.pin.g{width:28px;height:28px}.pin.g svg{width:18px;height:18px;padding:2px}.pin.g span{left:27px;top:0}.pin.g.izq span{left:auto;right:27px}
+.pin span{position:absolute;left:37px;top:4px;height:28px;padding:0 10px;display:none;align-items:center;background:var(--w);color:var(--k);border:2px solid var(--k);white-space:nowrap;font-weight:600;font-size:15px;pointer-events:none}
+.pin.izq span{left:auto;right:37px}
+.pin:hover,.pin.on,.pin:focus-visible{z-index:2}.pin:hover{z-index:3}
+.pin:hover svg,.pin.on svg{transform:rotate(72deg) scale(1.3)}
+@media(hover:hover){.pin:hover span{display:flex}}.pin:focus-visible span{display:flex}
+#donde{position:absolute;left:0;top:0;background:var(--w);border:2px solid var(--k);border-top:0;border-left:0;padding:8px 14px 9px;pointer-events:none;font-size:20px;line-height:1.1;letter-spacing:-.02em;max-width:70%}
+#donde small{display:block;font-size:14px;letter-spacing:0}
+#zoom{position:absolute;left:0;bottom:0;display:flex;border:2px solid var(--k);border-left:0;border-bottom:0;background:var(--w)}
+#zoom button{height:46px;min-width:46px;text-align:center;font-size:24px;line-height:1;border-right:2px solid var(--k);outline-offset:-3px}
+#zoom button:last-child{border:0;font-size:16px;padding:0 14px}
+#zoom button:hover{background:var(--l)}
+#abrirp{display:none;position:absolute;right:0;top:0;height:46px;padding:0 18px;background:var(--k);color:var(--w);font-weight:600}
+#carga{position:absolute;right:0;bottom:0;background:var(--k);color:var(--w);padding:6px 12px;font-size:14px;margin:0}
+</style>
+<main id="mapa">
+<canvas id="c" tabindex="0" aria-label="Mapa de Madrid por distritos y barrios. Flechas para moverse, más y menos para el zoom."></canvas>
+<div id="pins"></div>
+<div id="donde" aria-live="polite" hidden></div>
+<p id="carga">Cargando mapa</p>
+<div id="zoom"><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button><button id="todo">Todo Madrid</button></div>
+<button id="abrirp">Índice</button>
+<style>
+#ficha{position:absolute;right:0;top:0;bottom:0;width:356px;background:var(--w);border-left:2px solid var(--k);overflow-y:auto;overscroll-behavior:contain;z-index:3;animation:e .3s cubic-bezier(.2,.9,.2,1)}
+@keyframes e{from{transform:translateX(100%)}}
+#ficha[hidden]{display:none}
+#ficha .cab{background:var(--k);color:var(--w);padding:18px 60px 20px 22px}
+#ficha h2{margin:0;font-size:42px;line-height:.95;font-weight:500;letter-spacing:-.035em;overflow-wrap:break-word}
+#ficha .cab p{margin:12px 0 0;font-size:15px}
+#x{position:absolute;right:0;top:0;width:46px;height:46px;background:var(--l);color:var(--k);font-size:26px;text-align:center;line-height:1;z-index:1}
+#ficha .res{margin:0;padding:20px 22px;font-size:19px;line-height:1.3;letter-spacing:-.01em}
+#ficha .tras{padding:20px 22px 34px;border-top:2px solid var(--k)}
+#ficha .tras h3{margin:0;font-size:28px;line-height:1;font-weight:500;letter-spacing:-.03em}
+#ficha .tras p{margin:10px 0 0;font-size:17px;line-height:1.35}#ficha .tras .falta{color:var(--g)}
+#ficha .dia{margin:0 0 16px;font-size:18px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+#ficha .tk{background:var(--l);padding:26px 22px 34px;border-top:2px solid var(--k)}
+.papel{background:var(--w);padding:24px 18px 30px;font:13px/1.55 "Sometype Mono",ui-monospace,Menlo,monospace;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),95% 100%,90% calc(100% - 9px),85% 100%,80% calc(100% - 9px),75% 100%,70% calc(100% - 9px),65% 100%,60% calc(100% - 9px),55% 100%,50% calc(100% - 9px),45% 100%,40% calc(100% - 9px),35% 100%,30% calc(100% - 9px),25% 100%,20% calc(100% - 9px),15% 100%,10% calc(100% - 9px),5% 100%,0 calc(100% - 9px))}
+.papel h3{margin:0;font:600 17px/1.2 inherit;font-family:inherit;text-align:center}
+.papel p{margin:4px 0 0;text-align:center}
+.papel table{width:100%;border-collapse:collapse;margin:14px 0 0;border-block:1px dashed var(--k)}
+.papel td{padding:3px 0;vertical-align:top}.papel tr:first-child td{padding-top:10px}.papel tr:last-child td{padding-bottom:10px}
+.papel td:first-child{width:2.4em}.papel td:last-child{text-align:right;white-space:nowrap;padding-left:8px}
+.papel .f{display:flex;justify-content:space-between;margin-top:6px}
+.papel .t{font-size:22px;font-weight:600;line-height:1.2;margin-top:10px}
+#ficha .tk img{display:block;width:100%}
+.nota{margin:14px 0 0;font-size:14px}
+@media(max-width:999px){
+#app{grid-template-columns:minmax(0,1fr)}
+#panel{position:absolute;inset:0;display:none;border:0}#panel.ver{display:flex}
+#cerrarp{display:block;position:absolute;right:0;top:0;height:46px;padding:0 18px;background:var(--k);color:var(--w);font-weight:600}
+#abrirp{display:block}
+#panel header{padding-top:60px}
+}
+@media(max-width:640px){
+#ficha{left:0;width:auto;top:auto;height:62%;border-left:0;border-top:2px solid var(--k)}
+@keyframes e{from{transform:translateY(100%)}}
+#ficha h2{font-size:36px}
+}
+</style>
+<section id="ficha" aria-label="Ficha del local" hidden></section>
+</main></div>
+<style>
+/* Host Grotesk en títulos y mapa, Newsreader en los textos de lectura */
+h1{font-size:56px;font-weight:400;letter-spacing:-.045em}
+.loc b,#ficha h2,#ficha .tras h3{font-weight:400}
+#panel header p{font:19px/1.2 var(--s);letter-spacing:0}#panel header p i,#donde i{font-style:normal}
+#q,.bar,#nada{font-family:var(--s);font-size:17px}
+.loc span,#donde small,#ficha .cab p{font-family:var(--s);font-size:16px;letter-spacing:0}
+#panel footer{font:14px/1.4 var(--s)}
+#ficha .res{font:19px/1.38 var(--s);letter-spacing:0}
+#ficha .tras p{font:18px/1.4 var(--s)}
+#ficha .dia{font-weight:500}
+</style>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,p={},...h)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...h);return e};
+const K='#0a0a0a',W='#fff',L='#c6ff00';
+const c=$('c'),g=c.getContext('2d'),eur=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+// Proyección: metros reales alrededor de la Puerta del Sol (y hacia el sur)
+const KK=Math.cos(40.42*Math.PI/180)*6378137,my=a=>KK*Math.log(Math.tan(Math.PI/4+a*Math.PI/360)),Y0=my(40.41678);
+const xy=(lat,lng)=>[KK*(lng+3.70379)*Math.PI/180,Y0-my(lat)];
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let G,V=null,N=[],T=[],lugares=[],w=0,h=0,s=.02,x=0,y=0,hov=null,sel=null,act=null,foco=null,focoS=0,pend=0,anim=0,base=.01,casa=.03;
+const CX=400,CY=-600; // centro del encuadre inicial
+
+const AST='<svg viewBox="-50 -50 100 100" aria-hidden="true">'+[0,72,144,216,288].map(a=>`<path d="M-6 0L-10 -44H10L6 0Z" transform="rotate(${a})"/>`).join('')+'</svg>';
+const camino=rs=>{const p=new Path2D();for(const r of rs){let a=r[0],b=r[1];p.moveTo(a,b);for(let i=2;i<r.length;i+=2)p.lineTo(a+=r[i],b+=r[i+1]);p.closePath()}return p};
+const caja=rs=>{let q=[1e9,1e9,-1e9,-1e9];for(const r of rs){let a=0,b=0;for(let i=0;i<r.length;i+=2){a+=r[i];b+=r[i+1];q=[Math.min(q[0],a),Math.min(q[1],b),Math.max(q[2],a),Math.max(q[3],b)]}}return q};
+const dentro=(rs,X,Y)=>{let k=false;for(const r of rs){const n=r.length/2;let P=[],a=0,b=0;for(let i=0;i<n;i++)P.push([a+=r[2*i],b+=r[2*i+1]]);for(let i=0,j=n-1;i<n;j=i++)if((P[i][1]>Y)!==(P[j][1]>Y)&&X<(P[j][0]-P[i][0])*(Y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])k=!k}return k};
+const barrioEn=(X,Y)=>G.barrios.find(b=>X>=b.q[0]&&X<=b.q[2]&&Y>=b.q[1]&&Y<=b.q[3]&&dentro(b.r,X,Y))||null;
+const dis=b=>G.distritos[b.d-1];
+// Distritos primero; los barrios salen al acercarse o al entrar en un distrito
+const cerca=()=>s>=Math.max(.085,casa*1.5);
+const abierto=d=>cerca()||(foco===d&&s>focoS*.7);
+const zonaEn=(X,Y)=>{const b=barrioEn(X,Y);return b&&!abierto(dis(b))?dis(b):b};
+
+const pide=()=>{if(!pend)pend=requestAnimationFrame(()=>{pend=0;pinta()})};
+const libre=()=>{ // hueco del mapa que la ficha deja visible
+  if($('ficha').hidden)return[w,h];
+  return innerWidth<=640?[w,h*.38]:[w-356,h];
+};
+const limita=()=>{s=Math.min(3,Math.max(Math.min(base,casa)*.9,s));const q=G.q;x=Math.min(q[2],Math.max(q[0],x));y=Math.min(q[3],Math.max(q[1],y))};
+function vuela(X,Y,S){
+  cancelAnimationFrame(anim);const [lw,lh]=libre();S=Math.min(3,Math.max(Math.min(base,casa)*.9,S));
+  X+=(w-lw)/2/S;Y+=(h-lh)/2/S;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){x=X;y=Y;s=S;return pide()}
+  const a=[x,y,s],t0=performance.now(),D=750;
+  const paso=t=>{const k=Math.min(1,Math.max(0,(t-t0)/D)),e=1-Math.pow(1-k,4);s=a[2]*Math.pow(S/a[2],e);
+    const m=Math.abs(S-a[2])<1e-6?e:(1/a[2]-1/s)/(1/a[2]-1/S);x=a[0]+(X-a[0])*m;y=a[1]+(Y-a[1])*m;pide();if(k<1)anim=requestAnimationFrame(paso)};
+  anim=requestAnimationFrame(paso);
+}
+const cabeEn=(q,m)=>{const[lw,lh]=libre();return Math.min(lw*m/(q[2]-q[0]),lh*m/(q[3]-q[1]))};
+const encaja=(q,m=.86)=>vuela((q[0]+q[2])/2,(q[1]+q[3])/2,cabeEn(q,m));
+const entra=d=>{if(act)cierra();elige(null);foco=d;focoS=cabeEn(d.q,.86);encaja(d.q);rotulo()};
+const inicio=()=>{if(act)cierra();foco=null;elige(null);vuela(CX,CY,casa)};
+
+function pinta(){
+  if(!G||!w)return;limita();
+  const r=c.width/w,ox=w/2-x*s,oy=h/2-y*s,mundo=()=>g.setTransform(r*s,0,0,r*s,r*ox,r*oy),pant=()=>g.setTransform(r,0,0,r,0,0);
+  const v=[-ox/s,-oy/s,(w-ox)/s,(h-oy)/s],ve=q=>q[0]<v[2]&&q[2]>v[0]&&q[1]<v[3]&&q[3]>v[1];
+  pant();g.clearRect(0,0,w,h);mundo();g.lineJoin='round';
+  g.fillStyle=K;g.fill(G.p,'evenodd');
+  const con=sel&&ve(sel.q)?[sel]:[],cc=cerca();
+  if(hov&&hov!==sel){g.fillStyle='#2b2b2b';g.fill(hov.p,'evenodd')}
+  g.fillStyle=L;for(const b of con)g.fill(b.p,'evenodd');
+  // calles: aparecen por jerarquía al acercarse
+  const an=[s<.05?.7:14*s+.8,s>.045?9*s+.5:0,s>.09?7*s+.4:0,s>.16?5*s+.4:0];
+  const calles=col=>{for(let k=3;k>=0;k--){if(!an[k])continue;g.lineWidth=an[k]/s;g.strokeStyle=col[k];for(const t of T)if(t[k]&&ve(t.q))g.stroke(t[k])}};
+  if(V&&(cc||foco&&abierto(foco))){
+    g.save();g.clip(G.p,'evenodd');calles(['#5c5c5c','#505050','#444','#3a3a3a']);g.restore();
+    for(const b of con){g.save();g.clip(b.p,'evenodd');g.fillStyle=L;g.fill(b.p,'evenodd');calles(['#6f9100','#7fa500','#8fb900','#9ccb00']);g.restore()}
+  }
+  g.lineWidth=1/s;g.strokeStyle='#8a8a8a';for(const b of G.barrios)if(abierto(dis(b))&&ve(b.q))g.stroke(b.p);
+  g.lineWidth=(s>.06?3:1.6)/s;g.strokeStyle=W;for(const d of G.distritos)if(ve(d.q))g.stroke(d.p);
+  pant();
+  // anillos de distancia
+  const caj=[];
+  if(act){
+    const X=act.x*s+ox,Y=act.y*s+oy;
+    const circ=col=>{g.strokeStyle=col;g.lineWidth=2;for(const m of[100,250,500,1000]){if(m*s<34)continue;g.beginPath();g.arc(X,Y,m*s,0,7);g.stroke()}};
+    g.save();mundo();g.clip(G.p,'evenodd');pant();circ(L);g.restore();
+    g.save();mundo();g.clip(act.b.p,'evenodd');pant();circ(K);g.restore();
+    g.font='600 14px Host,Arial';g.textAlign='center';g.textBaseline='middle';
+    for(const m of[100,250,500,1000]){if(m*s<60)continue;const t=m<1000?m+' m':'1 km',tw=g.measureText(t).width+12,ty=Y-m*s;g.fillStyle=K;g.fillRect(X-tw/2,ty-11,tw,22);g.fillStyle=L;g.fillText(t,X,ty+1);caj.push([X-tw/2,ty-11,X+tw/2,ty+11])}
+  }
+  const gr=grupos(ox,oy);for(const o of gr)caj.push([o.x-14,o.y-14,o.x+14,o.y+14]);
+  const cabe=b=>{if(b[2]<0||b[0]>w||b[3]<0||b[1]>h)return false;for(const q of caj)if(b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])return false;caj.push(b);return true};
+  // rótulos: cada nombre trae calculado el hueco máximo dentro de su límite
+  const rot=(o,cap,min,col,it)=>{const tam=Math.min(cap,o.l[2]*s*.97);if(tam<min)return;const ls=o.l[3],X=o.l[0]*s+ox;
+    g.font=`${it?'italic ':''}400 ${tam}px Host,Arial`;
+    const an=Math.max(...ls.map(q=>g.measureText(q).width)),y0=o.l[1]*s+oy-(ls.length+1.25)*tam/2+(o.punto?0:.62*tam);
+    if(it&&!o.punto&&!cabe([X-an/2,y0,X+an/2,y0+ls.length*tam]))return;
+    caj.push([X-an/2,y0,X+an/2,y0+ls.length*tam]);
+    g.fillStyle=col;ls.forEach((q,i)=>g.fillText(q,X,y0+(i+.5)*tam))};
+  g.textAlign='center';g.textBaseline='middle';
+  for(const d of G.distritos)if(!abierto(d)&&ve(d.q))rot(d,22,10,W,false);
+  for(const b of G.barrios)if(abierto(dis(b))&&ve(b.q))rot(b,28,10,b===sel?K:W,true);
+  if(s>.3&&V){
+    g.font='500 13px Host,Arial';
+    for(const n of N){if(n[1]<v[0]||n[1]>v[2]||n[2]<v[1]||n[2]>v[3])continue;const tw=n.tw??(n.tw=g.measureText(n[0]).width);if(tw>n[4]*s*(n[5]<2?1.6:1.15))continue;
+      const X=n[1]*s+ox,Y=n[2]*s+oy,a=Math.abs(Math.cos(n[3]))*tw/2+7,b=Math.abs(Math.sin(n[3]))*tw/2+7;if(!cabe([X-a,Y-b,X+a,Y+b]))continue;
+      const lima=con.some(q=>q===(n.b===undefined?n.b=barrioEn(n[1],n[2]):n.b));
+      g.save();g.translate(X,Y);g.rotate(n[3]);g.lineWidth=4;g.lineJoin='round';g.strokeStyle=lima?L:K;g.strokeText(n[0],0,0);g.fillStyle=lima?K:'#e4e4e4';g.fillText(n[0],0,0);g.restore()}
+  }
+  coloca(gr);
+}
+
+// Reparte los locales en puntos: uno por distrito, uno por barrio o cada local en su sitio
+const suelto=b=>b===sel||s>=.22;
+function grupos(ox,oy){
+  const m=new Map(),out=[];for(const z of[...G.distritos,...G.barrios])z.punto=false;
+  const enZona=(z,k,l)=>{let o=m.get(k);if(!o){const ls=z.l[3].length,tam=Math.max(10,Math.min(z.id?22:28,z.l[2]*s*.97)),v=z.l[2]*s*.97>=10;z.punto=true;
+    o={k,z,ls:[],x:z.l[0]*s+ox,y:z.l[1]*s+oy+(v?((ls-1.25)/2)*tam+Math.max(10.5,tam*.75):0)};m.set(k,o);out.push(o)}o.ls.push(l)};
+  const ind=[];
+  for(const l of lugares){const d=dis(l.b);if(l===act)ind.unshift(l);else if(!abierto(d)&&l.b!==sel)enZona(d,'d'+d.id,l);else if(!suelto(l.b))enZona(l.b,'b'+l.b.i,l);else ind.push(l)}
+  const jun=[];for(const l of ind){const X=l.x*s+ox,Y=l.y*s+oy,c=l!==act&&s<2.9&&jun.find(o=>o.ls[0]!==act&&Math.hypot(o.x-X,o.y-Y)<32);if(c){c.ls.push(l);c.k='g'+c.ls[0].id}else jun.push({k:'v'+l.id,ls:[l],x:X,y:Y,ind:true})}
+  return out.concat(jun)}
+const vivos=new Map();
+function pulsa(o){
+  if(o.ls.length===1)return abre(o.ls[0]);
+  if(o.z)return o.z.id?entra(o.z):toca(o.z);
+  const xs=o.ls.map(l=>l.x),ys=o.ls.map(l=>l.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);vuela((a+b)/2,(c+d)/2,Math.max(s*1.8,Math.min(3,cabeEn([a-20,c-20,b+20,d+20],.7))))}
+function coloca(gr){
+  const usa=new Set();
+  for(const o of gr){usa.add(o.k);let e=vivos.get(o.k);const n=o.ls.length,g=!o.ind,firma=n+'|'+g;
+    if(!e){e=el('button',{onclick:()=>pulsa(e.o)});vivos.set(o.k,e);$('pins').append(e)}
+    e.o=o;
+    if(e.firma!==firma){e.firma=firma;e.replaceChildren();if(n===1)e.innerHTML=AST;else e.append(el('b',{textContent:n}));
+      const tx=n===1?o.ls[0].nombre:n+' locales';e.append(el('span',{textContent:tx}));e.setAttribute('aria-label',n===1?tx:tx+(o.z?' en '+o.z.n:''))}
+    e.className='pin'+(g?' g':'')+(o.x>w-220?' izq':'')+(act&&o.ls[0]===act?' on':'');
+    const m=g?14:18;e.style.transform=`translate(${o.x-m}px,${o.y-m}px)`}
+  for(const[k,e]of vivos)if(!usa.has(k)){e.remove();vivos.delete(k)}}
+const toca=b=>{elige(b);foco=dis(b);focoS=Math.min(focoS||9,cabeEn(b.q,.6));const[lw,lh]=libre(),a=(b.q[0]-x)*s+w/2,z=(b.q[1]-y)*s+h/2,e=(b.q[2]-x)*s+w/2,f=(b.q[3]-y)*s+h/2;if(s<cabeEn(b.q,.6)*.6||a<0||z<0||e>lw||f>lh)encaja(b.q,.7)};
+
+function rotulo(){const b=hov||sel||(foco&&abierto(foco)?foco:null),d=$('donde');d.hidden=!b&&innerWidth>999;if(!b)d.replaceChildren('Querencia',el('small',{},'Lugares que merecen ',el('i',{textContent:'quedarse'})));else{d.textContent=b.n;if(b.d)d.append(el('small',{textContent:dis(b).n}))}}
+function elige(b){sel=b;for(const e of document.querySelectorAll('.bar'))e.classList.toggle('on',e.b===b);rotulo();pide()}
+function cierra(){$('ficha').hidden=true;act=null;marca();pide();try{history.replaceState(null,'','#')}catch{}}
+function marca(){lista();for(const l of lugares){l.li.setAttribute('aria-current',l===act)}}
+function abre(l){
+  act=l;marca();const f=$('ficha');$('panel').classList.remove('ver');
+  const tot=(l.ticket||[]).reduce((a,t)=>a+t[0]*t[2],0);
+  const bx=el('button',{id:'x',textContent:'×',onclick:()=>{cierra();c.focus({preventScroll:true})}});bx.setAttribute('aria-label','Cerrar ficha');
+  const cab=el('div',{className:'cab'},el('h2',{textContent:l.nombre}),el('p',{},l.direccion,el('br'),`${l.b.n}, ${dis(l.b).n}`));
+  const F=l.fecha.split('-').map(Number),largo=new Date(F[0],F[1]-1,F[2]).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}),corto=l.fecha.split('-').reverse().join('/');
+  const tras=el('div',{className:'tras'},el('h3',{},'Detrás de ',el('i',{textContent:'la barra'})),el('p',{className:l.historia?'':'falta',textContent:l.historia||'Historia pendiente de contar.'}));
+  const tk=el('div',{className:'tk'},el('h3',{className:'dia'},'Ticket del ',el('time',{dateTime:l.fecha,textContent:largo})));
+  if(l.foto)tk.append(el('img',{src:l.foto,alt:'Ticket de '+l.nombre}));
+  else if(l.ticket){
+    const fila=(a,b,k)=>el('div',{className:'f '+(k||'')},el('span',{textContent:a}),el('span',{textContent:b}));
+    tk.append(el('div',{className:'papel'},el('h3',{textContent:l.nombre}),el('p',{textContent:l.direccion}),el('p',{textContent:`${corto}  ${l.hora}`}),
+      el('table',{},el('tbody',{},...l.ticket.map(t=>el('tr',{},el('td',{textContent:t[0]}),el('td',{textContent:t[1]}),el('td',{textContent:eur(t[0]*t[2])}))))),
+      fila('Total',eur(tot)+' €','t'),fila('Base imponible',eur(tot/1.1)),fila('IVA 10 %',eur(tot-tot/1.1)),el('p',{textContent:'Gracias por su visita',style:'margin-top:16px'})));
+  }
+  if(l.prueba)tk.append(el('p',{className:'nota',textContent:'Ticket y reseña de prueba, sin datos reales.'}));
+  f.replaceChildren(bx,cab,el('p',{className:'res',textContent:l.resena}),tk,tras);f.hidden=true;void f.offsetWidth;f.hidden=false;f.scrollTop=0;
+  elige(l.b);foco=dis(l.b);focoS=.1;vuela(l.x,l.y,Math.max(s,.5));try{history.replaceState(null,'','#'+l.id)}catch{}
+}
+
+// arriba del índice solo salen el local abierto o los que coinciden con la búsqueda
+function lista(){const t=norm($('q').value.trim());let n=0;for(const l of lugares){const o=t?norm([l.nombre,l.b.n,dis(l.b).n].join(' ')).includes(t):l===act;l.li.hidden=!o;n+=o}return n}
+function indice(){
+  for(const l of lugares){l.li=el('button',{className:'loc',onclick:()=>abre(l)},el('b',{textContent:l.nombre}),el('span',{textContent:`${l.b.n}, ${dis(l.b).n}`}));$('locales').append(l.li)}
+  for(const d of G.distritos){
+    const n=d.k,su=el('summary',{},el('span',{textContent:d.n}));if(n)su.append(el('em',{textContent:n,title:n+(n>1?' locales':' local')}));
+    const de=d.e=el('details',{},su);
+    su.addEventListener('click',()=>{if(!de.open&&!$('panel').classList.contains('ver'))entra(d)});
+    for(const b of G.barrios.filter(b=>b.d===d.id)){const e=b.e=el('button',{className:'bar',onclick:()=>{$('panel').classList.remove('ver');if(act)cierra();toca(b);encaja(b.q,.7)}},el('span',{textContent:b.n}));e.b=b;de.append(e);b.ls=el('div',{},...lugares.filter(l=>l.b===b).map(l=>el('button',{className:'sub',textContent:l.nombre,onclick:()=>abre(l)})));de.append(b.ls)}
+    $('distritos').append(de);
+  }
+  lista();
+}
+$('q').addEventListener('input',()=>{const t=norm($('q').value.trim());let n=0;
+  n+=lista();
+  for(const d of G?.distritos||[]){const md=norm(d.n).includes(t);let k=0;for(const b of G.barrios)if(b.d===d.id){const o=!t||md||norm(b.n).includes(t);b.e.style.display=b.ls.style.display=o?'':'none';k+=o}d.e.hidden=!k;d.e.open=!!t&&k>0;n+=k}
+  $('nada').hidden=n>0});
+
+// movimiento
+const pt=new Map();let mov=0,pd=0;
+const zoomEn=(f,X,Y)=>{cancelAnimationFrame(anim);const S=Math.min(3,Math.max(Math.min(base,casa)*.9,s*f)),k=1/s-1/S;x+=(X-w/2)*k;y+=(Y-h/2)*k;s=S;pide()};
+const loc=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+c.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);c.setPointerCapture(e.pointerId);pt.set(e.pointerId,loc(e));if(pt.size===1)mov=0;pd=0});
+c.addEventListener('pointermove',e=>{
+  const p=loc(e);if(!G)return;
+  if(!pt.has(e.pointerId)){if(e.pointerType==='mouse'){const b=zonaEn(x+(p[0]-w/2)/s,y+(p[1]-h/2)/s);if(b!==hov){hov=b;rotulo();pide()}}return}
+  const a=pt.get(e.pointerId);
+  if(pt.size===1){x-=(p[0]-a[0])/s;y-=(p[1]-a[1])/s;mov+=Math.hypot(p[0]-a[0],p[1]-a[1]);if(mov>4)c.classList.add('mov')}
+  pt.set(e.pointerId,p);
+  if(pt.size===2){const[u,z]=[...pt.values()],D=Math.hypot(u[0]-z[0],u[1]-z[1]);mov=99;if(pd)zoomEn(D/pd,(u[0]+z[0])/2,(u[1]+z[1])/2);pd=D}
+  pide()});
+const suelta=e=>{if(!pt.delete(e.pointerId))return;pd=0;c.classList.remove('mov');
+  if(G&&e.type==='pointerup'&&!pt.size&&mov<5){const p=loc(e),b=zonaEn(x+(p[0]-w/2)/s,y+(p[1]-h/2)/s);hov=null;if(act)cierra();if(!b)elige(null);else if(b.id)entra(b);else if(b===sel)elige(null);else toca(b)}};
+c.addEventListener('pointerup',suelta);c.addEventListener('pointercancel',suelta);
+c.addEventListener('pointerleave',()=>{if(hov){hov=null;rotulo();pide()}});
+$('mapa').addEventListener('wheel',e=>{if(e.target.closest('#ficha'))return;e.preventDefault();zoomEn(Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode?30:1)))*(e.ctrlKey?.012:.0028)),...loc(e))},{passive:false});
+c.addEventListener('dblclick',e=>zoomEn(2,...loc(e)));
+c.addEventListener('keydown',e=>{const p=90/s,k={ArrowLeft:()=>x-=p,ArrowRight:()=>x+=p,ArrowUp:()=>y-=p,ArrowDown:()=>y+=p,'+':()=>zoomEn(1.5,w/2,h/2),'-':()=>zoomEn(1/1.5,w/2,h/2)}[e.key];if(k){e.preventDefault();cancelAnimationFrame(anim);k();pide()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(act)cierra();$('panel').classList.remove('ver')}});
+$('mas').onclick=()=>vuela(x-(w-libre()[0])/2/s,y-(h-libre()[1])/2/s,s*1.8);
+$('menos').onclick=()=>vuela(x-(w-libre()[0])/2/s,y-(h-libre()[1])/2/s,s/1.8);
+$('todo').onclick=inicio;
+$('abrirp').onclick=()=>{$('panel').classList.add('ver');$('cerrarp').focus()};
+$('cerrarp').onclick=()=>{$('panel').classList.remove('ver');$('abrirp').focus()};
+
+let prim=true;
+const mide=()=>{if(G)rotulo();const nw=$('mapa').clientWidth,nh=$('mapa').clientHeight;if(!nw)return;const r=Math.min(2,devicePixelRatio||1);w=nw;h=nh;c.width=w*r;c.height=h*r;
+  if(G){const q=G.q;base=Math.min(w*.94/(q[2]-q[0]),h*.94/(q[3]-q[1]));casa=Math.max(.0296,Math.min(w/23000,h/25800));if(prim){prim=false;s=casa;x=CX;y=CY}}pinta()};
+const roMapa=new ResizeObserver(mide);roMapa.observe($('mapa'));
+
+const trae=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
+Promise.all([trae('barrios.json'),trae('locales.json')]).then(([d,ls])=>{
+  G=d;for(const o of[...G.barrios,...G.distritos]){o.p=camino(o.r);o.q=caja(o.r);o.a=(o.q[2]-o.q[0])*(o.q[3]-o.q[1]);o.k=0}
+  G.barrios.forEach((b,i)=>b.i=i);G.p=camino(G.ciudad);G.q=caja(G.ciudad);
+  for(const l of ls){[l.x,l.y]=xy(l.lat,l.lng);l.b=barrioEn(l.x,l.y);if(!l.b)continue;l.b.k++;dis(l.b).k++;lugares.push(l);
+  }
+  indice();rotulo();mide();$('carga').textContent='Cargando calles';
+  const ab=()=>{const l=lugares.find(l=>'#'+l.id===location.hash);if(l&&l!==act)abre(l)};ab();addEventListener('hashchange',ab);
+  Promise.all(['400 20px','500 13px','600 14px','italic 400 20px'].map(f=>document.fonts.load(f+' Host','Áñ'))).catch(()=>{}).then(()=>{for(const n of N)delete n.tw;pide()});
+  return trae('calles.json');
+}).then(d=>{
+  // calles agrupadas en teselas de 2 km para dibujar solo lo visible
+  const M=new Map();
+  d.vias.forEach((vs,k)=>{for(const r of vs){let a=r[0],b=r[1];const id=Math.floor(a/2000)+','+Math.floor(b/2000);let t=M.get(id);if(!t)M.set(id,t={q:[1e9,1e9,-1e9,-1e9]});const p=t[k]||(t[k]=new Path2D());p.moveTo(a,b);
+    const m=()=>{t.q[0]=Math.min(t.q[0],a);t.q[1]=Math.min(t.q[1],b);t.q[2]=Math.max(t.q[2],a);t.q[3]=Math.max(t.q[3],b)};m();for(let i=2;i<r.length;i+=2){p.lineTo(a+=r[i],b+=r[i+1]);m()}}});
+  T=[...M.values()];N=d.nombres;V=true;$('carga').hidden=true;pide();
+}).catch(e=>{$('carga').textContent=G?'No se han podido cargar las calles. Recarga la página.':'No se ha podido cargar el mapa. Recarga la página.';console.error(e)});
+}
+</script>
+</body></html>
