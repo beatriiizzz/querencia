@@ -191,22 +191,13 @@ function pinta(){
   const an=[s<.05?.7:14*s+.8,s>.045?9*s+.5:0,s>.09?7*s+.4:0,s>.16?5*s+.4:0];
   const calles=col=>{for(let k=3;k>=0;k--){if(!an[k])continue;g.lineWidth=an[k]/s;g.strokeStyle=col[k];for(const t of T)if(t[k]&&ve(t.q))g.stroke(t[k])}};
   if(V&&(cc||foco&&abierto(foco))){
-    g.save();g.clip(G.p,'evenodd');calles(['#5c5c5c','#505050','#444','#3a3a3a']);g.restore();
-    for(const b of con){g.save();g.clip(b.p,'evenodd');g.fillStyle=L;g.fill(b.p,'evenodd');calles(['#6f9100','#7fa500','#8fb900','#9ccb00']);g.restore()}
+    g.save();g.clip(G.p,'evenodd');calles(act?['#3c3c3c','#303030','#262626','#1f1f1f']:['#5c5c5c','#505050','#444','#3a3a3a']);g.restore();
+    for(const b of con){g.save();g.clip(b.p,'evenodd');g.fillStyle=L;g.fill(b.p,'evenodd');calles(act?['#a3d400','#acdf00','#b4ea00','#b9f000']:['#6f9100','#7fa500','#8fb900','#9ccb00']);g.restore()}
   }
-  g.lineWidth=1/s;g.strokeStyle='#8a8a8a';for(const b of G.barrios)if(abierto(dis(b))&&ve(b.q))g.stroke(b.p);
-  g.lineWidth=(s>.06?3:1.6)/s;g.strokeStyle=W;for(const d of G.distritos)if(ve(d.q))g.stroke(d.p);
+  g.lineWidth=1/s;g.strokeStyle=act?'#4a4a4a':'#8a8a8a';for(const b of G.barrios)if(abierto(dis(b))&&ve(b.q))g.stroke(b.p);
+  g.lineWidth=(act?1.5:s>.06?3:1.6)/s;g.strokeStyle=W;for(const d of G.distritos)if(ve(d.q))g.stroke(d.p);
   pant();
-  // anillos de distancia
   const caj=[];
-  if(act){
-    const X=act.x*s+ox,Y=act.y*s+oy;
-    const circ=col=>{g.strokeStyle=col;g.lineWidth=2;for(const m of[100,250,500,1000]){if(m*s<34)continue;g.beginPath();g.arc(X,Y,m*s,0,7);g.stroke()}};
-    g.save();mundo();g.clip(G.p,'evenodd');pant();circ(L);g.restore();
-    g.save();mundo();g.clip(act.b.p,'evenodd');pant();circ(K);g.restore();
-    g.font='600 14px Host,Arial';g.textAlign='center';g.textBaseline='middle';
-    for(const m of[100,250,500,1000]){if(m*s<60)continue;const t=m<1000?m+' m':'1 km',tw=g.measureText(t).width+12,ty=Y-m*s;g.fillStyle=K;g.fillRect(X-tw/2,ty-11,tw,22);g.fillStyle=L;g.fillText(t,X,ty+1);caj.push([X-tw/2,ty-11,X+tw/2,ty+11])}
-  }
   const gr=grupos(ox,oy);for(const o of gr)caj.push([o.x-14,o.y-14,o.x+14,o.y+14]);
   const cabe=b=>{if(b[2]<0||b[0]>w||b[3]<0||b[1]>h)return false;for(const q of caj)if(b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])return false;caj.push(b);return true};
   // rótulos: cada nombre trae calculado el hueco máximo dentro de su límite
@@ -218,11 +209,11 @@ function pinta(){
     g.fillStyle=col;ls.forEach((q,i)=>g.fillText(q,X,y0+(i+.5)*tam))};
   g.textAlign='center';g.textBaseline='middle';
   for(const d of G.distritos)if(!abierto(d)&&ve(d.q))rot(d,22,10,W,false);
-  for(const b of G.barrios)if(abierto(dis(b))&&ve(b.q))rot(b,28,10,b===sel?K:W,true);
+  if(!act)for(const b of G.barrios)if(abierto(dis(b))&&ve(b.q))rot(b,28,10,b===sel?K:W,true);
   if(s>.3&&V){
     g.font='500 13px Host,Arial';
-    for(const n of N){if(n[1]<v[0]||n[1]>v[2]||n[2]<v[1]||n[2]>v[3])continue;const tw=n.tw??(n.tw=g.measureText(n[0]).width);if(tw>n[4]*s*(n[5]<2?1.6:1.15))continue;
-      const X=n[1]*s+ox,Y=n[2]*s+oy,a=Math.abs(Math.cos(n[3]))*tw/2+7,b=Math.abs(Math.sin(n[3]))*tw/2+7;if(!cabe([X-a,Y-b,X+a,Y+b]))continue;
+    const vistos=new Set(),[lw,lh]=libre();for(const n of N){if(s<(act?[.3,.3,.8,1.2]:[.3,.3,.5,.9])[n[5]])break;if(vistos.has(n[0])||n[1]<v[0]||n[1]>v[2]||n[2]<v[1]||n[2]>v[3])continue;const tw=n.tw??(n.tw=g.measureText(n[0]).width);if(tw>n[4]*s*(n[5]<2?1.6:1.15))continue;
+      const X=n[1]*s+ox,Y=n[2]*s+oy,a=Math.abs(Math.cos(n[3]))*tw/2+7,b=Math.abs(Math.sin(n[3]))*tw/2+7;if(X-a<8||X+a>lw-8||Y-b<8||Y+b>lh-8||!cabe([X-a-10,Y-b-10,X+a+10,Y+b+10]))continue;vistos.add(n[0]);
       const lima=con.some(q=>q===(n.b===undefined?n.b=barrioEn(n[1],n[2]):n.b));
       g.save();g.translate(X,Y);g.rotate(n[3]);g.lineWidth=4;g.lineJoin='round';g.strokeStyle=lima?L:K;g.strokeText(n[0],0,0);g.fillStyle=lima?K:'#e4e4e4';g.fillText(n[0],0,0);g.restore()}
   }
@@ -256,7 +247,7 @@ function coloca(gr){
   for(const[k,e]of vivos)if(!usa.has(k)){e.remove();vivos.delete(k)}}
 const toca=b=>{elige(b);foco=dis(b);focoS=Math.min(focoS||9,cabeEn(b.q,.6));const[lw,lh]=libre(),a=(b.q[0]-x)*s+w/2,z=(b.q[1]-y)*s+h/2,e=(b.q[2]-x)*s+w/2,f=(b.q[3]-y)*s+h/2;if(s<cabeEn(b.q,.6)*.6||a<0||z<0||e>lw||f>lh)encaja(b.q,.7)};
 
-function rotulo(){const b=hov||sel||(foco&&abierto(foco)?foco:null),d=$('donde');d.hidden=!b&&innerWidth>999;if(!b)d.replaceChildren('Querencia',el('small',{},'Lugares que merecen ',el('i',{textContent:'quedarse'})));else{d.textContent=b.n;if(b.d)d.append(el('small',{textContent:dis(b).n}))}}
+function rotulo(){const b=hov||(act?null:sel)||(!act&&foco&&abierto(foco)?foco:null),d=$('donde');d.hidden=!b&&(innerWidth>999||!!act);if(!b)d.replaceChildren('Querencia',el('small',{},'Lugares que merecen ',el('i',{textContent:'quedarse'})));else{d.textContent=b.n;if(b.d)d.append(el('small',{textContent:dis(b).n}))}}
 function elige(b){sel=b;for(const e of document.querySelectorAll('.bar'))e.classList.toggle('on',e.b===b);rotulo();pide()}
 function cierra(){$('ficha').hidden=true;act=null;marca();pide();try{history.replaceState(null,'','#')}catch{}}
 function marca(){lista();for(const l of lugares){l.li.setAttribute('aria-current',l===act)}}
@@ -280,8 +271,8 @@ function abre(l){
   elige(l.b);foco=dis(l.b);focoS=.1;vuela(l.x,l.y,Math.max(s,.5));try{history.replaceState(null,'','#'+l.id)}catch{}
 }
 
-// arriba del índice solo salen el local abierto o los que coinciden con la búsqueda
-function lista(){const t=norm($('q').value.trim());let n=0;for(const l of lugares){const o=t?norm([l.nombre,l.b.n,dis(l.b).n].join(' ')).includes(t):l===act;l.li.hidden=!o;n+=o}return n}
+// arriba del índice solo salen los locales que coinciden con la búsqueda
+function lista(){const t=norm($('q').value.trim());let n=0;for(const l of lugares){const o=t?norm([l.nombre,l.b.n,dis(l.b).n].join(' ')).includes(t):false;l.li.hidden=!o;n+=o}return n}
 function indice(){
   for(const l of lugares){l.li=el('button',{className:'loc',onclick:()=>abre(l)},el('b',{textContent:l.nombre}),el('span',{textContent:`${l.b.n}, ${dis(l.b).n}`}));$('locales').append(l.li)}
   for(const d of G.distritos){
