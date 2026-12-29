@@ -1,7 +1,30 @@
 [
-{"id":"bar-eliptica","nombre":"Bar Elíptica","direccion":"P.º de Santa María de la Cabeza, 177","lat":40.3864995,"lng":-3.7152635,
- "fecha":"2026-12-28","hora":"20:58",
- "resena":"Un bar de toda la vida, grande y con una terraza cubierta enorme, que hoy lleva una familia de origen asiático. Y eso se nota en la carta, para bien: aquí el pulpo convive con las gyozas. Yo cené pimientos de Padrón y gyozas en la misma mesa, y la mezcla me encantó. No se come así en cualquier sitio. Todo muy bueno, y la camarera, muy agradable.",
- "historia":"",
- "ticket":[[4,"Doble",3.00],[1,"Ración de gyozas de carne y verdura",9.95],[1,"Pimientos de Padrón",7.95]]}
+ {
+  "id": "bar-eliptica",
+  "nombre": "Bar Elíptica",
+  "direccion": "P.º de Santa María de la Cabeza, 177",
+  "lat": 40.3864995,
+  "lng": -3.7152635,
+  "fecha": "2026-12-28",
+  "hora": "20:58",
+  "resena": "Bar de toda la vida, grande y con una terraza cubierta enorme. Cené pimientos de Padrón y gyozas: una mezcla curiosa que me encantó. Todo muy bueno y la camarera, muy agradable.",
+  "historia": "",
+  "ticket": [
+   [
+    4,
+    "Doble",
+    3.0
+   ],
+   [
+    1,
+    "Ración de gyozas de carne y verdura",
+    9.95
+   ],
+   [
+    1,
+    "Pimientos de Padrón",
+    7.95
+   ]
+  ]
+ }
 ]
