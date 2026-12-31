@@ -2,10 +2,11 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Querencia</title>
 <meta name="claude:search" content="Querencia, lugares que merecen quedarse: mapa interactivo de bares y restaurantes de barrio en Madrid, con sus 21 distritos y 131 barrios. Se arrastra y se amplía como un mapa web; cada local es un asterisco que abre su reseña, la historia de quienes lo llevan y el ticket con su fecha. Estética brutalista en negro, blanco y lima ácido. Guía de bares de barrio, mapa gastronómico de proximidad.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sometype+Mono:wght@400;600&display=swap">
 <style>
 @font-face{font-family:Host;src:url(host.woff2) format("woff2");font-weight:300 800;font-display:swap}
 @font-face{font-family:Host;src:url(host-i.woff2) format("woff2");font-weight:300 800;font-style:italic;font-display:swap}
+@font-face{font-family:Mono;src:url(mono.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Mano;src:url(mano-redonda.woff2) format("woff2");font-display:swap}
 @font-face{font-family:News;src:url(news.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{--s:News,"Times New Roman",serif;--k:#0a0a0a;--w:#fff;--l:#c6ff00;--g:#6a6a6a}
 *{box-sizing:border-box;min-width:0}
@@ -50,7 +51,7 @@ summary em{font-style:normal;background:var(--l);color:var(--k);padding:0 7px;fo
 <header><h1>Querencia</h1><p>Lugares que merecen <i>quedarse</i></p></header>
 <input id="q" type="search" placeholder="Buscar bar, barrio o distrito" aria-label="Buscar bar, barrio o distrito" autocomplete="off">
 <button id="cerrarp">Ver mapa</button>
-<div id="locales"></div><div id="distritos"></div><p id="nada" hidden>Nada con ese nombre.</p>
+<div id="locales"></div><div id="distritos"></div><section id="sellos"></section><p id="nada" hidden>Nada con ese nombre.</p>
 <footer>Límites: Ayuntamiento de Madrid. Calles: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</footer>
 </aside>
 <style>
@@ -98,7 +99,6 @@ canvas.mov{cursor:grabbing}
 #ficha .tras p{margin:10px 0 0;font-size:17px;line-height:1.35}#ficha .tras .falta{color:var(--g)}
 #ficha .dia{margin:0 0 16px;font-size:18px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
 #ficha .tk{background:var(--l);padding:26px 22px 34px;border-top:2px solid var(--k)}
-.papel{background:var(--w);padding:24px 18px 30px;font:13px/1.55 "Sometype Mono",ui-monospace,Menlo,monospace;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),95% 100%,90% calc(100% - 9px),85% 100%,80% calc(100% - 9px),75% 100%,70% calc(100% - 9px),65% 100%,60% calc(100% - 9px),55% 100%,50% calc(100% - 9px),45% 100%,40% calc(100% - 9px),35% 100%,30% calc(100% - 9px),25% 100%,20% calc(100% - 9px),15% 100%,10% calc(100% - 9px),5% 100%,0 calc(100% - 9px))}
 .papel h3{margin:0;font:600 17px/1.2 inherit;font-family:inherit;text-align:center}
 .papel p{margin:4px 0 0;text-align:center}
 .papel table{width:100%;border-collapse:collapse;margin:14px 0 0;border-block:1px dashed var(--k)}
@@ -106,7 +106,6 @@ canvas.mov{cursor:grabbing}
 .papel td:first-child{width:2.4em}.papel td:last-child{text-align:right;white-space:nowrap;padding-left:8px}
 .papel .f{display:flex;justify-content:space-between;margin-top:6px}
 .papel .t{font-size:22px;font-weight:600;line-height:1.2;margin-top:10px}
-#ficha .tk img{display:block;width:100%}
 .nota{margin:14px 0 0;font-size:14px}
 @media(max-width:999px){
 #app{grid-template-columns:minmax(0,1fr)}
@@ -135,6 +134,45 @@ h1{font-size:56px;font-weight:400;letter-spacing:-.045em}
 #ficha .tras p{font:18px/1.4 var(--s)}
 #ficha .dia{font-weight:500}
 </style>
+<style>
+/* Ticket: un papel con dos caras que se voltea */
+#ficha .tk{padding:24px 22px 26px;overflow:hidden}
+@property --c{syntax:"<length>";inherits:true;initial-value:62px}
+.giro{--c:62px;position:relative;display:block;width:100%;perspective:1200px;color:#0d0d0d;outline-offset:6px;cursor:grab;user-select:none;-webkit-user-select:none;transition:--c .35s cubic-bezier(.2,.9,.3,1)}
+.giro:hover{--c:88px}
+.giro.agarra,.giro:active{cursor:grabbing}.giro:active{--c:104px}
+.hoja{display:grid;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.8,.25,1)}
+.giro[aria-pressed=true] .hoja{transform:rotateY(-180deg)}
+.asoma{animation:asoma 1.2s .6s ease-in-out}
+@keyframes asoma{35%{--c:104px}60%{--c:56px}}
+.cara{grid-area:1/1;position:relative;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(0 1px 1px #0005) drop-shadow(2px 8px 9px #0003)}
+.dorso{transform:rotateY(180deg)}
+/* esquina levantada: se recorta el papel y encima va el doblez */
+.corte{height:100%;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%)}
+.pico{position:absolute;right:0;bottom:0;width:var(--c);height:var(--c);overflow:visible;pointer-events:none}
+.papel{display:block;height:100%;background:#fbfaf6 url(papel-a.jpg) center/100% 100%;padding:30px 20px 76px;font:14px/1.55 Mono,ui-monospace,Menlo,monospace;
+clip-path:polygon(0 5px,3% 0,6% 6px,9% 1px,12% 5px,15% 0,18% 6px,21% 1px,24% 6px,27% 0,30% 5px,33% 1px,36% 6px,39% 0,42% 5px,45% 1px,48% 6px,51% 0,54% 6px,57% 1px,60% 5px,63% 0,66% 6px,69% 1px,72% 5px,75% 0,78% 6px,81% 1px,84% 6px,87% 0,90% 5px,93% 1px,96% 6px,100% 1px,100% calc(100% - 5px),97% 100%,94% calc(100% - 6px),91% 100%,88% calc(100% - 5px),85% 100%,82% calc(100% - 6px),79% 100%,76% calc(100% - 5px),73% 100%,70% calc(100% - 6px),67% 100%,64% calc(100% - 5px),61% 100%,58% calc(100% - 6px),55% 100%,52% calc(100% - 5px),49% 100%,46% calc(100% - 6px),43% 100%,40% calc(100% - 5px),37% 100%,34% calc(100% - 6px),31% 100%,28% calc(100% - 5px),25% 100%,22% calc(100% - 6px),19% 100%,16% calc(100% - 5px),13% 100%,10% calc(100% - 6px),7% 100%,4% calc(100% - 5px),0 100%)}
+.papel>*{mix-blend-mode:multiply}.papel table{border-color:#0d0d0d}.papel h3,.papel p{text-wrap:balance}
+.papel h3{font-size:19px}
+.papel img{display:block;width:100%}
+.dorso .papel{position:relative;background-image:url(papel-b.jpg);display:grid;align-content:start;padding:44px 24px 84px}
+.dorso .mano{font:18px/1.6 Mano,"Segoe Print",sans-serif;color:#17348c;text-align:left;margin:0;text-wrap:pretty}
+.vuelta{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin:18px 4px 0;min-height:44px;width:100%;font:18px/1.2 Mano,"Segoe Print",sans-serif;color:var(--k)}
+@media(max-width:640px){#ficha .tk{display:flex;flex-direction:column}#ficha .dia{margin-bottom:0}.vuelta{order:1;margin:0 0 6px}.vuelta svg{transform:scaleY(-1)}.giro{order:2}#ficha .nota{order:3}}
+.vuelta svg{width:46px;height:38px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* precio y sellos */
+#ficha .dia{margin:0 0 18px}#ficha .dia h3{margin:0;font-size:34px;line-height:1;font-weight:400;letter-spacing:-.035em}
+#ficha .dia h3 span{font-size:20px;letter-spacing:-.015em}#ficha .dia p{margin:7px 0 0;font:16px/1.3 var(--s);letter-spacing:0}
+.sello{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.sello text{fill:currentColor;stroke:none;text-anchor:middle;font-family:Host,Arial,sans-serif;font-weight:750;letter-spacing:.04em}
+.sellos{display:flex;gap:4px;margin:20px 0 0 -4px;padding-right:44px}.sellos .sello{width:92px;height:92px;flex:0 1 auto}
+.sellos .sello:nth-child(odd){transform:rotate(-8deg)}.sellos .sello:nth-child(even){transform:rotate(6deg) translateY(-5px)}
+.papel:has(.sellos){padding-bottom:34px}
+#sellos{padding:22px 22px 8px}#sellos[hidden]{display:none}#sellos h2{margin:0 0 12px;font-size:26px;line-height:1;font-weight:400;letter-spacing:-.03em}
+#sellos div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}
+#sellos p{margin:0;font:16px/1.3 var(--s)}#sellos b{display:block;font:500 17px/1.25 Host,Arial,sans-serif;letter-spacing:-.01em}
+.sub small{margin-left:auto;font:15px var(--s)}
+</style>
 <script>
 {
 const $=i=>document.getElementById(i),el=(t,p={},...h)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...h);return e};
@@ -148,6 +186,21 @@ let G,V=null,N=[],T=[],lugares=[],w=0,h=0,s=.02,x=0,y=0,hov=null,sel=null,act=nu
 const CX=400,CY=-600; // centro del encuadre inicial
 
 const AST='<svg viewBox="-50 -50 100 100" aria-hidden="true">'+[0,72,144,216,288].map(a=>`<path d="M-6 0L-10 -44H10L6 0Z" transform="rotate(${a})"/>`).join('')+'</svg>';
+// doblez de la esquina: sombra sobre el papel y reverso curvado con luz
+const PICO='<svg class="pico" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dID" x1=".22" y1=".22" x2=".5" y2=".5" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#d9d6cc"/><stop offset=".45" stop-color="#fffefa"/><stop offset=".78" stop-color="#e4e1d8"/><stop offset="1" stop-color="#b9b5a9"/></linearGradient><filter id="sID" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M0 100C4 70 5 40 8 10Q42 6 100 0Z" fill="#000" opacity=".33" filter="url(#sID)"/><path d="M0 100C9 74 13 48 15 24Q16 15 25 14.500C49 13 75 8 100 0Z" fill="url(#dID)"/></svg>';
+// Sellos: para añadir uno, basta con otra entrada aquí y su clave en locales.json
+let nSello=0;
+const SELLOS={
+  vegano:{n:'Vegano',d:'Cocina sin nada de origen animal.',c:'#1b7a3d',
+    f:i=>`<circle cx="50" cy="50" r="46" stroke-width="3"/><circle cx="50" cy="50" r="29" stroke-width="1.6"/><path id="a${i}" d="M16.500 50a33.500 33.500 0 0 1 67 0" stroke="none"/><path id="b${i}" d="M9.500 50a40.500 40.500 0 0 0 81 0" stroke="none"/>
+      <path d="M38 63C32 44 45 35 66 35C67 55 56 67 40 61M34 69C41 58 48 51 57 45" stroke-width="3"/><text font-size="13"><textPath href="#a${i}" startOffset="50%">VEGANO</textPath></text><text font-size="9"><textPath href="#b${i}" startOffset="50%">QUERENCIA</textPath></text>`},
+  tipico:{n:'Típico, sin trampa',d:'Cocina española de siempre, sin ser una trampa para turistas.',c:'#c4261c',
+    f:()=>`<rect x="4" y="9" width="92" height="82" rx="7" stroke-width="3.500"/><rect x="10" y="15" width="80" height="70" rx="3" stroke-width="1.400"/><text x="50" y="33" font-size="17">TÍPICO</text>
+      <path d="M41 42H59L56.500 64H43.500ZM42 48.500H58M12 53H34M66 53H88" stroke-width="2.600"/><text x="50" y="79" font-size="10.500">SIN TRAMPA</text>`},
+  mundo:{n:'Cocina viajera',d:'Sabores de otros países, hechos en el barrio.',c:'#3d35a8',
+    f:()=>`<path d="M30 5H70L95 30V70L70 95H30L5 70V30Z" stroke-width="3.500"/><path d="M32.500 11H67.500L89 32.500V67.500L67.500 89H32.500L11 67.500V32.500Z" stroke-width="1.400"/><text x="50" y="29" font-size="12">COCINA</text>
+      <path d="M50 34.500a15.500 15.500 0 1 0 .01 0M50 34.500c-9 9-9 22 0 31c9-9 9-22 0-31M34.500 50H65.500" stroke-width="2.200"/><text x="50" y="80" font-size="12">VIAJERA</text>`}};
+const sello=k=>{const d=SELLOS[k],i=++nSello;return`<svg class="sello s-${k}" viewBox="0 0 100 100" aria-hidden="true" style="color:${d.c}"><filter id="t${i}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="${i+3}"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 5.500"/><feComposite in="SourceGraphic" operator="in"/></filter><g filter="url(#t${i})">${d.f(i)}</g></svg>`};
 const camino=rs=>{const p=new Path2D();for(const r of rs){let a=r[0],b=r[1];p.moveTo(a,b);for(let i=2;i<r.length;i+=2)p.lineTo(a+=r[i],b+=r[i+1]);p.closePath()}return p};
 const caja=rs=>{let q=[1e9,1e9,-1e9,-1e9];for(const r of rs){let a=0,b=0;for(let i=0;i<r.length;i+=2){a+=r[i];b+=r[i+1];q=[Math.min(q[0],a),Math.min(q[1],b),Math.max(q[2],a),Math.max(q[3],b)]}}return q};
 const dentro=(rs,X,Y)=>{let k=false;for(const r of rs){const n=r.length/2;let P=[],a=0,b=0;for(let i=0;i<n;i++)P.push([a+=r[2*i],b+=r[2*i+1]]);for(let i=0,j=n-1;i<n;j=i++)if((P[i][1]>Y)!==(P[j][1]>Y)&&X<(P[j][0]-P[i][0])*(Y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])k=!k}return k};
@@ -251,6 +304,7 @@ function rotulo(){const b=hov||(act?null:sel)||(!act&&foco&&abierto(foco)?foco:n
 function elige(b){sel=b;for(const e of document.querySelectorAll('.bar'))e.classList.toggle('on',e.b===b);rotulo();pide()}
 function cierra(){$('ficha').hidden=true;act=null;marca();pide();try{history.replaceState(null,'','#')}catch{}}
 function marca(){lista();for(const l of lugares){l.li.setAttribute('aria-current',l===act)}}
+const porPersona=l=>l.ticket&&l.personas?l.ticket.reduce((a,q)=>a+q[0]*q[2],0)/l.personas:0;
 function abre(l){
   act=l;marca();const f=$('ficha');$('panel').classList.remove('ver');
   const tot=(l.ticket||[]).reduce((a,t)=>a+t[0]*t[2],0);
@@ -258,16 +312,34 @@ function abre(l){
   const cab=el('div',{className:'cab'},el('h2',{textContent:l.nombre}),el('p',{},l.direccion,el('br'),`${l.b.n}, ${dis(l.b).n}`));
   const F=l.fecha.split('-').map(Number),largo=new Date(F[0],F[1]-1,F[2]).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}),corto=l.fecha.split('-').reverse().join('/');
   const tras=el('div',{className:'tras'},el('h3',{},'Detrás de ',el('i',{textContent:'la barra'})),el('p',{className:l.historia?'':'falta',textContent:l.historia||'Historia pendiente de contar.'}));
-  const tk=el('div',{className:'tk'},el('h3',{className:'dia'},'Ticket del ',el('time',{dateTime:l.fecha,textContent:largo})));
-  if(l.foto)tk.append(el('img',{src:l.foto,alt:'Ticket de '+l.nombre}));
+  const pp=porPersona(l),tk=el('div',{className:'tk'},el('div',{className:'dia'},pp?el('h3',{},eur(pp)+' €',el('span',{textContent:' por persona'})):'',
+    el('p',{},'Ticket del ',el('time',{dateTime:l.fecha,textContent:largo}),l.personas?el('br'):'',l.personas?`${l.personas} ${l.personas>1?'personas':'persona'}`:'')));
+  let frente=null;
+  if(l.foto)frente=el('span',{className:'papel'},el('img',{src:l.foto,alt:'Ticket de '+l.nombre}));
   else if(l.ticket){
     const fila=(a,b,k)=>el('div',{className:'f '+(k||'')},el('span',{textContent:a}),el('span',{textContent:b}));
-    tk.append(el('div',{className:'papel'},el('h3',{textContent:l.nombre}),el('p',{textContent:l.direccion}),el('p',{textContent:`${corto}  ${l.hora}`}),
+    frente=el('div',{className:'papel'},el('h3',{textContent:l.nombre}),el('p',{textContent:l.direccion}),el('p',{textContent:`${corto}  ${l.hora}`}),
       el('table',{},el('tbody',{},...l.ticket.map(t=>el('tr',{},el('td',{textContent:t[0]}),el('td',{textContent:t[1]}),el('td',{textContent:eur(t[0]*t[2])}))))),
-      fila('Total',eur(tot)+' €','t'),fila('Base imponible',eur(tot/1.1)),fila('IVA 10 %',eur(tot-tot/1.1)),el('p',{textContent:'Gracias por su visita',style:'margin-top:16px'})));
+      fila('Total',eur(tot)+' €','t'),fila('Base imponible',eur(tot/1.1)),fila('IVA 10 %',eur(tot-tot/1.1)));
   }
+  if(frente){
+    const ss=(l.sellos||[]).filter(k=>SELLOS[k]);
+    if(ss.length){const d=el('div',{className:'sellos'});d.innerHTML=ss.map(sello).join('');frente.append(d)}
+    const dicho=ss.length?' Sellos: '+ss.map(k=>SELLOS[k].n).join('; ')+'.':'';
+    const cara=(k,h)=>{const e=el('div',{className:k},el('div',{className:'corte'},h));e.insertAdjacentHTML('beforeend',PICO.replaceAll('ID',k.length));return e};
+    const A=cara('cara',frente),B=cara('cara dorso',el('div',{className:'papel'},el('p',{className:'mano',textContent:l.resena})));
+    const hoja=el('div',{className:'giro asoma',tabIndex:0},el('div',{className:'hoja'},A,B)),av=el('button',{className:'vuelta'});hoja.setAttribute('role','button');
+    const pon=v=>{hoja.setAttribute('aria-pressed',v);hoja.setAttribute('aria-label',v?'Dorso del ticket con la reseña. Pulsa para ver el ticket':'Ticket.'+dicho+' Pulsa para darle la vuelta y leer la reseña');
+      A.inert=v;B.inert=!v;av.innerHTML='<svg viewBox="0 0 46 38" aria-hidden="true"><path d="M43 30C30 37 13 31 9 8M3 16L9 7L17 13"/></svg>';av.prepend(el('span',{textContent:v?'volver al ticket':'dale la vuelta'}))};
+    const gira=()=>{hoja.classList.remove('asoma');pon(hoja.getAttribute('aria-pressed')!=='true')};
+    hoja.onclick=av.onclick=gira;
+    // la mano se abre y se cierra dos veces, como tanteando la esquina
+    let ag=[];const para=()=>{ag.forEach(clearTimeout);ag=[];hoja.classList.remove('agarra')};
+    hoja.onpointerenter=e=>{if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;para();[450,800,1150,1500].forEach((ms,i)=>ag.push(setTimeout(()=>hoja.classList.toggle('agarra',i%2===0),ms)))};
+    hoja.onpointerleave=para;hoja.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();gira()}};pon(false);tk.append(hoja,av)}
+  else tk.append(el('p',{className:'mano',textContent:l.resena}));
   if(l.prueba)tk.append(el('p',{className:'nota',textContent:'Ticket y reseña de prueba, sin datos reales.'}));
-  f.replaceChildren(bx,cab,el('p',{className:'res',textContent:l.resena}),tk,tras);f.hidden=true;void f.offsetWidth;f.hidden=false;f.scrollTop=0;
+  f.replaceChildren(bx,cab,tk,tras);f.hidden=true;void f.offsetWidth;f.hidden=false;f.scrollTop=0;
   elige(l.b);foco=dis(l.b);focoS=.1;vuela(l.x,l.y,Math.max(s,.5));try{history.replaceState(null,'','#'+l.id)}catch{}
 }
 
@@ -279,15 +351,16 @@ function indice(){
     const n=d.k,su=el('summary',{},el('span',{textContent:d.n}));if(n)su.append(el('em',{textContent:n,title:n+(n>1?' locales':' local')}));
     const de=d.e=el('details',{},su);
     su.addEventListener('click',()=>{if(!de.open&&!$('panel').classList.contains('ver'))entra(d)});
-    for(const b of G.barrios.filter(b=>b.d===d.id)){const e=b.e=el('button',{className:'bar',onclick:()=>{$('panel').classList.remove('ver');if(act)cierra();toca(b);encaja(b.q,.7)}},el('span',{textContent:b.n}));e.b=b;de.append(e);b.ls=el('div',{},...lugares.filter(l=>l.b===b).map(l=>el('button',{className:'sub',textContent:l.nombre,onclick:()=>abre(l)})));de.append(b.ls)}
+    for(const b of G.barrios.filter(b=>b.d===d.id)){const e=b.e=el('button',{className:'bar',onclick:()=>{$('panel').classList.remove('ver');if(act)cierra();toca(b);encaja(b.q,.7)}},el('span',{textContent:b.n}));e.b=b;de.append(e);b.ls=el('div',{},...lugares.filter(l=>l.b===b).map(l=>el('button',{className:'sub',onclick:()=>abre(l)},el('span',{textContent:l.nombre}),porPersona(l)?el('small',{textContent:eur(porPersona(l))+' €/pers.'}):'')));de.append(b.ls)}
     $('distritos').append(de);
   }
+  $('sellos').innerHTML='<h2>Sellos</h2>'+Object.keys(SELLOS).map(k=>`<div>${sello(k)}<p><b>${SELLOS[k].n}</b>${SELLOS[k].d}</p></div>`).join('');
   lista();
 }
 $('q').addEventListener('input',()=>{const t=norm($('q').value.trim());let n=0;
   n+=lista();
   for(const d of G?.distritos||[]){const md=norm(d.n).includes(t);let k=0;for(const b of G.barrios)if(b.d===d.id){const o=!t||md||norm(b.n).includes(t);b.e.style.display=b.ls.style.display=o?'':'none';k+=o}d.e.hidden=!k;d.e.open=!!t&&k>0;n+=k}
-  $('nada').hidden=n>0});
+  $('nada').hidden=n>0;$('sellos').hidden=!!t});
 
 // movimiento
 const pt=new Map();let mov=0,pd=0;

@@ -25,6 +25,11 @@
     "Pimientos de Padrón",
     7.95
    ]
+  ],
+  "personas": 2,
+  "sellos": [
+   "tipico",
+   "mundo"
   ]
  }
 ]
